@@ -1,10 +1,18 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 
 const STATUS_OPTIONS = ["NEW", "REVIEWED", "ACTIONED"];
 
 export default function InboxPage() {
+  return (
+    <Suspense fallback={<p className="text-gray-500">Loading inbox...</p>}>
+      <InboxContent />
+    </Suspense>
+  );
+}
+
+function InboxContent() {
   const searchParams = useSearchParams();
   const [items, setItems] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
