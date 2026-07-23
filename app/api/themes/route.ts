@@ -26,7 +26,11 @@ export async function GET() {
           where: { themeId: t.id, feedback: { createdAt: { gte: twoWeeksAgo, lt: weekAgo } } }
         })
       ]);
-      const spike = prior === 0 ? (recent > 0 ? 100 : 0) : Math.round(((recent - prior) / prior) * 100);
+      const rawSpike = prior === 0 ? (recent > 0 ? 100 : 0) : Math.round(((recent - prior) / prior) * 100);
+      // Only treat it as a genuine spike if there's a meaningful sample (≥2 recent
+      // items) — otherwise 0→1 items reads as a misleading "100% spike".
+      const isSignificant = recent >= 2 && rawSpike >= 50;
+      const spike = isSignificant ? rawSpike : 0;
       return { id: t.id, name: t.name, color: t.color, count: t._count.feedback, recent, prior, spikePct: spike };
     })
   );

@@ -15,10 +15,15 @@ export async function POST(req: Request) {
   const { csvText } = await req.json();
   const parsed = Papa.parse<Record<string, string>>(csvText, { header: true, skipEmptyLines: true });
 
-  let imported = 0;
+ let imported = 0;
   let failed = 0;
   const existingThemes = await prisma.theme.findMany({ where: { workspaceId: s.workspaceId } });
   const themeNames = existingThemes.map((t) => t.name);
+
+  // Gemini's free tier allows ~10 requests/minute. Space out rows so
+  // larger CSV imports don't start failing partway through.
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  let processedCount = 0;
 
   for (const row of parsed.data) {
     const content = row.content?.trim();
@@ -45,6 +50,8 @@ export async function POST(req: Request) {
     } catch {
       failed++;
     }
+    processedCount++;
+    if (processedCount < parsed.data.length) await sleep(6500);
   }
 
   return NextResponse.json({ imported, failed, totalRows: parsed.data.length });

@@ -12,6 +12,22 @@ function stripFences(text: string) {
   return text.replace(/```json|```/g, "").trim();
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// Gemini's free tier occasionally returns transient "model overloaded" (503)
+// errors. Retry once after a short delay before giving up.
+async function callGeminiWithRetry(prompt: string): Promise<string> {
+  const model = getModel();
+  try {
+    const res = await model.generateContent(prompt);
+    return res.response.text();
+  } catch (err) {
+    await sleep(2000);
+    const res = await model.generateContent(prompt);
+    return res.response.text();
+  }
+}
+
 // ---------- AI1: Auto-classification ----------
 
 const ClassificationSchema = z.object({
@@ -97,9 +113,7 @@ Question: ${question}
 
 Answer in 2-4 sentences, and reference specific items by their bracket number, e.g. "[1][3]". Be concrete and specific.`;
 
-  const model = getModel();
-  const res = await model.generateContent(prompt);
-  const answer = res.response.text();
+  const answer = await callGeminiWithRetry(prompt);
   return { answer, usedIds: retrievedItems.map((f) => f.id) };
 }
 
@@ -124,7 +138,5 @@ Data for ${stats.periodLabel} (use ONLY these real numbers, do not invent any st
 
 Structure the report with these sections: Summary, Top Themes, Sentiment Shift, Notable Quotes, Recommended Actions. Keep it under 350 words. Plain text, no markdown headers needed beyond simple line breaks with section titles in caps.`;
 
-  const model = getModel();
-  const res = await model.generateContent(prompt);
-  return res.response.text();
+  return await callGeminiWithRetry(prompt);
 }
