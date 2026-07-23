@@ -50,9 +50,10 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ answer, citedItems });
   } catch (err: any) {
+    console.error("Ask LOOP error:", err?.message || err);
     const isRateLimit = err?.message?.includes("429") || err?.message?.includes("quota");
     return NextResponse.json(
-      { error: isRateLimit ? "AI service is at its daily free-tier limit — try again later." : "AI service failed to respond." },
+      { error: isRateLimit ? "AI service is at its daily free-tier limit — try again later." : `AI service failed: ${err?.message || "unknown error"}` },
       { status: 503 }
     );
   }
