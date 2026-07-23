@@ -4,19 +4,30 @@ import { useState } from "react";
 export default function AskPage() {
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [history, setHistory] = useState<{ question: string; answer: string; citedItems: any[] }[]>([]);
 
   async function ask() {
     if (!question.trim()) return;
     setLoading(true);
-    const res = await fetch("/api/insights/ask", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question })
-    });
-    const data = await res.json();
-    setHistory((h) => [{ question, answer: data.answer, citedItems: data.citedItems || [] }, ...h]);
-    setQuestion("");
+    setError("");
+    try {
+      const res = await fetch("/api/insights/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question })
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || "Something went wrong — the AI service may be busy or out of quota. Try again shortly.");
+      } else {
+        const data = await res.json();
+        setHistory((h) => [{ question, answer: data.answer, citedItems: data.citedItems || [] }, ...h]);
+        setQuestion("");
+      }
+    } catch (err) {
+      setError("Network error — please try again.");
+    }
     setLoading(false);
   }
 
@@ -35,7 +46,7 @@ export default function AskPage() {
           {loading ? "Thinking..." : "Ask"}
         </button>
       </div>
-
+      {error && <p className="text-sm text-red-600 mb-4">{error}</p>}
       <div className="space-y-6">
         {history.map((h, i) => (
           <div key={i} className="bg-white border rounded-xl p-4">

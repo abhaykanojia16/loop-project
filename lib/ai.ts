@@ -23,8 +23,11 @@ async function callGeminiWithRetry(prompt: string): Promise<string> {
     return res.response.text();
   } catch (err: any) {
     const isRateLimit = err?.message?.includes("429") || err?.message?.includes("quota");
-    // Rate limits need a longer wait than a generic overload does.
-    await sleep(isRateLimit ? 15000 : 2000);
+    // A quota/rate-limit error won't resolve within a few seconds, so retrying
+    // just risks a slow hang — fail fast instead. Only retry generic transient
+    // errors (like a brief 503 overload).
+    if (isRateLimit) throw err;
+    await sleep(2000);
     const res = await model.generateContent(prompt);
     return res.response.text();
   }

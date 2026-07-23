@@ -40,12 +40,20 @@ export async function POST(req: Request) {
         take: TOP_K
       });
 
-  const { answer, usedIds } = await answerFromFeedback(
-    question,
-    retrieved.map((f) => ({ id: f.id, content: f.content, channel: f.channel, sentiment: f.sentiment }))
-  );
+  try {
+    const { answer, usedIds } = await answerFromFeedback(
+      question,
+      retrieved.map((f) => ({ id: f.id, content: f.content, channel: f.channel, sentiment: f.sentiment }))
+    );
 
-  const citedItems = retrieved.filter((f) => usedIds.includes(f.id));
+    const citedItems = retrieved.filter((f) => usedIds.includes(f.id));
 
-  return NextResponse.json({ answer, citedItems });
+    return NextResponse.json({ answer, citedItems });
+  } catch (err: any) {
+    const isRateLimit = err?.message?.includes("429") || err?.message?.includes("quota");
+    return NextResponse.json(
+      { error: isRateLimit ? "AI service is at its daily free-tier limit — try again later." : "AI service failed to respond." },
+      { status: 503 }
+    );
+  }
 }
