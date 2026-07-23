@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 export default function ReportsPage() {
   const [reports, setReports] = useState<any[]>([]);
   const [generating, setGenerating] = useState(false);
-
+  const [error, setError] = useState("");
   async function load() {
     const res = await fetch("/api/reports");
     const data = await res.json();
@@ -15,11 +15,20 @@ export default function ReportsPage() {
 
   async function generate() {
     setGenerating(true);
-    await fetch("/api/reports", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ days: 7 })
-    });
+    setError("");
+    try {
+      const res = await fetch("/api/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ days: 7 })
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || `Report generation failed (status ${res.status}).`);
+      }
+    } catch (err) {
+      setError("Network error while generating the report.");
+    }
     setGenerating(false);
     load();
   }
@@ -32,6 +41,7 @@ export default function ReportsPage() {
           {generating ? "Generating..." : "Generate weekly report"}
         </button>
       </div>
+      {error && <p className="text-sm text-red-600 mb-4">{error}</p>}
 
       <div className="space-y-4">
         {reports.map((r) => {

@@ -7,7 +7,7 @@ const prisma = new PrismaClient();
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 const MODEL = "gemini-2.5-flash";
 
-// Gemini's free tier allows ~10 requests/minute. Space out calls so a 120-item
+// Gemini's free tier allows ~10 requests/minute. Space out calls so a 40-item
 // seed run doesn't get rate-limited (429s).
 const DELAY_MS = 6500;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -86,6 +86,20 @@ function randomPick<T>(arr: T[]): T {
 async function main() {
   console.log("Seeding demo workspace...");
 
+  // If a previous demo workspace exists, remove it first so re-running this
+  // script replaces old data instead of creating duplicate workspaces.
+  const existing = await prisma.workspace.findFirst({ where: { name: "Acme Analytics (Demo)" } });
+  if (existing) {
+    console.log("Removing previous demo workspace...");
+    await prisma.feedbackTheme.deleteMany({ where: { feedback: { workspaceId: existing.id } } });
+    await prisma.embedding.deleteMany({ where: { feedback: { workspaceId: existing.id } } });
+    await prisma.report.deleteMany({ where: { workspaceId: existing.id } });
+    await prisma.feedback.deleteMany({ where: { workspaceId: existing.id } });
+    await prisma.theme.deleteMany({ where: { workspaceId: existing.id } });
+    await prisma.user.deleteMany({ where: { workspaceId: existing.id } });
+    await prisma.workspace.delete({ where: { id: existing.id } });
+  }
+
   const passwordHash = await bcrypt.hash("Password123!", 10);
 
   const workspace = await prisma.workspace.create({
@@ -102,10 +116,10 @@ async function main() {
   });
 
   console.log("Workspace created:", workspace.id);
-  console.log("This will take a while (~13 min) due to free-tier rate limiting — that's expected.");
+  console.log("This will take a few minutes due to free-tier rate limiting — that's expected.");
 
   const themeNames: string[] = [];
-  const TOTAL = 120;
+  const TOTAL = 40;
 
   for (let i = 0; i < TOTAL; i++) {
     const content = randomPick(TEMPLATES);
