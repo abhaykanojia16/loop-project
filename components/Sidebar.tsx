@@ -4,11 +4,11 @@ import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 
 const links = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/inbox", label: "Inbox" },
-  { href: "/trends", label: "Trends" },
-  { href: "/ask", label: "Ask LOOP" },
-  { href: "/reports", label: "Reports" }
+  { href: "/dashboard", label: "Dashboard", color: "bg-indigo-500" },
+  { href: "/inbox", label: "Inbox", color: "bg-sky-500" },
+  { href: "/trends", label: "Trends", color: "bg-orange-500" },
+  { href: "/ask", label: "Ask LOOP", color: "bg-emerald-500" },
+  { href: "/reports", label: "Reports", color: "bg-pink-500" }
 ];
 
 export default function Sidebar() {
@@ -24,7 +24,7 @@ export default function Sidebar() {
             key={l.href}
             href={l.href}
             className={`block px-3 py-2 rounded-lg text-sm ${
-              pathname?.startsWith(l.href) ? "bg-brand-500" : "hover:bg-brand-600/50"
+              pathname?.startsWith(l.href) ? l.color : "hover:bg-brand-600/50"
             }`}
           >
             {l.label}
