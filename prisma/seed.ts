@@ -5,7 +5,7 @@ import { z } from "zod";
 
 const prisma = new PrismaClient();
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
-const MODEL = "gemini-2.5-flash";
+const MODEL = "gemini-2.5-flash-lite";
 
 // Gemini's free tier allows ~10 requests/minute. Space out calls so a 40-item
 // seed run doesn't get rate-limited (429s).

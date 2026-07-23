@@ -2,7 +2,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { z } from "zod";
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
-const MODEL = "gemini-2.5-flash";
+const MODEL = "gemini-2.5-flash-lite";
 
 function getModel() {
   return genAI.getGenerativeModel({ model: MODEL });
@@ -21,8 +21,10 @@ async function callGeminiWithRetry(prompt: string): Promise<string> {
   try {
     const res = await model.generateContent(prompt);
     return res.response.text();
-  } catch (err) {
-    await sleep(2000);
+  } catch (err: any) {
+    const isRateLimit = err?.message?.includes("429") || err?.message?.includes("quota");
+    // Rate limits need a longer wait than a generic overload does.
+    await sleep(isRateLimit ? 15000 : 2000);
     const res = await model.generateContent(prompt);
     return res.response.text();
   }
