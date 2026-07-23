@@ -178,23 +178,41 @@ function InboxContent() {
       </div>
 
       <div className="bg-white border rounded-xl divide-y">
-        {items.map((f) => (
-          <div key={f.id} className="p-3 flex justify-between items-start gap-4">
-            <div>
-              <p className="text-sm">{f.content}</p>
-              <p className="text-xs text-gray-400 mt-1">
-                {f.channel} · {f.sentiment || "..."} · {f.themes?.map((t: any) => t.theme.name).join(", ")}
-              </p>
+        {items.map((f) => {
+          const sentimentLabel = f.sentiment === "POS" ? "POSITIVE" : f.sentiment === "NEG" ? "NEGATIVE" : f.sentiment === "NEU" ? "NEUTRAL" : "...";
+          const sentimentColor = f.sentiment === "POS" ? "bg-green-100 text-green-700" : f.sentiment === "NEG" ? "bg-red-100 text-red-700" : "bg-gray-100 text-gray-600";
+          return (
+            <div key={f.id} className="p-4">
+              <div className="flex justify-between items-start mb-2 gap-4">
+                <p className="text-sm font-medium">{f.content}</p>
+                <span className={`text-xs font-semibold px-2 py-1 rounded-full whitespace-nowrap ${sentimentColor}`}>
+                  {sentimentLabel}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-lg">{f.channel}</span>
+                {f.themes?.map((t: any) => (
+                  <span key={t.theme.id} className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-lg">
+                    {t.theme.name}
+                  </span>
+                ))}
+                {f.featureArea && (
+                  <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-lg">{f.featureArea}</span>
+                )}
+                <select
+                  value={f.status}
+                  onChange={(e) => changeStatus(f.id, e.target.value)}
+                  className="text-xs border rounded-lg px-2 py-1 bg-white"
+                >
+                  {STATUS_OPTIONS.map((s) => <option key={s}>{s}</option>)}
+                </select>
+                <span className="text-xs text-gray-400 ml-auto">
+                  {new Date(f.createdAt).toLocaleDateString()}
+                </span>
+              </div>
             </div>
-            <select
-              value={f.status}
-              onChange={(e) => changeStatus(f.id, e.target.value)}
-              className="text-xs border rounded-lg px-2 py-1"
-            >
-              {STATUS_OPTIONS.map((s) => <option key={s}>{s}</option>)}
-            </select>
-          </div>
-        ))}
+          );
+        })}
         {items.length === 0 && <p className="p-4 text-sm text-gray-400">No feedback matches these filters.</p>}
       </div>
 

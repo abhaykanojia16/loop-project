@@ -27,11 +27,10 @@ export async function GET() {
         })
       ]);
       const rawSpike = prior === 0 ? (recent > 0 ? 100 : 0) : Math.round(((recent - prior) / prior) * 100);
-      // Only treat it as a genuine spike if there's a meaningful sample (≥2 recent
-      // items) — otherwise 0→1 items reads as a misleading "100% spike".
-      const isSignificant = recent >= 2 && rawSpike >= 50;
-      const spike = isSignificant ? rawSpike : 0;
-      return { id: t.id, name: t.name, color: t.color, count: t._count.feedback, recent, prior, spikePct: spike };
+      // Show the real percentage always; only flag "isSpiking" (for the badge)
+      // when there's a meaningful sample (≥2 recent items) and real growth.
+      const isSpiking = recent >= 2 && rawSpike >= 50;
+      return { id: t.id, name: t.name, color: t.color, count: t._count.feedback, recent, prior, spikePct: rawSpike, isSpiking };
     })
   );
 
