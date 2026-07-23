@@ -180,9 +180,10 @@ function InboxContent() {
       <div className="bg-white border rounded-xl divide-y">
         {items.map((f) => {
           const sentimentLabel = f.sentiment === "POS" ? "POSITIVE" : f.sentiment === "NEG" ? "NEGATIVE" : f.sentiment === "NEU" ? "NEUTRAL" : "...";
-          const sentimentColor = f.sentiment === "POS" ? "bg-green-100 text-green-700" : f.sentiment === "NEG" ? "bg-red-100 text-red-700" : "bg-gray-100 text-gray-600";
+          const sentimentColor = f.sentiment === "POS" ? "bg-green-900/50 text-green-400" : f.sentiment === "NEG" ? "bg-red-900/50 text-red-400" : "bg-slate-700 text-slate-300";
+          const cardBorder = f.sentiment === "POS" ? "border-l-4 border-l-green-500" : f.sentiment === "NEG" ? "border-l-4 border-l-red-500" : "border-l-4 border-l-slate-600";
           return (
-            <div key={f.id} className="p-4">
+            <div key={f.id} className={`p-4 ${cardBorder}`}>
               <div className="flex justify-between items-start mb-2 gap-4">
                 <p className="text-sm font-medium">{f.content}</p>
                 <span className={`text-xs font-semibold px-2 py-1 rounded-full whitespace-nowrap ${sentimentColor}`}>
