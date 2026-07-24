@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import { useSession } from "next-auth/react";
 
 const STATUS_OPTIONS = ["NEW", "REVIEWED", "ACTIONED"];
 
@@ -14,6 +15,9 @@ export default function InboxPage() {
 
 function InboxContent() {
   const searchParams = useSearchParams();
+  const { data: session } = useSession();
+  const role = (session?.user as any)?.role;
+  const canEdit = role === "ADMIN" || role === "ANALYST";
   const [items, setItems] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -102,17 +106,19 @@ function InboxContent() {
     <div>
       <div className="flex justify-between items-center mb-4">
         <h1 className="text-2xl font-bold">Inbox</h1>
-        <div className="space-x-2">
-          <button onClick={seedChannel} disabled={busy} className="text-sm border rounded-lg px-3 py-1.5">
-            Simulate channel import
-          </button>
-          <button
-            onClick={() => setShowForm((v) => !v)}
-            className="text-sm bg-brand-500 text-white rounded-lg px-3 py-1.5"
-          >
-            + Add feedback
-          </button>
-        </div>
+        {canEdit && (
+          <div className="space-x-2">
+            <button onClick={seedChannel} disabled={busy} className="text-sm border rounded-lg px-3 py-1.5">
+              Simulate channel import
+            </button>
+            <button
+              onClick={() => setShowForm((v) => !v)}
+              className="text-sm bg-brand-500 text-white rounded-lg px-3 py-1.5"
+            >
+              + Add feedback
+            </button>
+          </div>
+        )}
       </div>
 
       {showForm && (
@@ -136,6 +142,7 @@ function InboxContent() {
         </div>
       )}
 
+      {canEdit && (
       <div className="bg-white border rounded-xl p-4 mb-4">
         <p className="text-sm font-medium mb-2">Bulk CSV import (columns: content, channel, customer_label)</p>
         <textarea
@@ -149,6 +156,7 @@ function InboxContent() {
         </button>
         {importMsg && <span className="ml-3 text-sm text-gray-500">{importMsg}</span>}
       </div>
+      )}
 
       <div className="flex gap-2 mb-4">
         <input
@@ -200,13 +208,17 @@ function InboxContent() {
                 {f.featureArea && (
                   <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-lg">{f.featureArea}</span>
                 )}
-                <select
-                  value={f.status}
-                  onChange={(e) => changeStatus(f.id, e.target.value)}
-                  className="text-xs border rounded-lg px-2 py-1 bg-white"
-                >
-                  {STATUS_OPTIONS.map((s) => <option key={s}>{s}</option>)}
-                </select>
+                {canEdit ? (
+                  <select
+                    value={f.status}
+                    onChange={(e) => changeStatus(f.id, e.target.value)}
+                    className="text-xs border rounded-lg px-2 py-1 bg-white"
+                  >
+                    {STATUS_OPTIONS.map((s) => <option key={s}>{s}</option>)}
+                  </select>
+                ) : (
+                  <span className="text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded-lg">{f.status}</span>
+                )}
                 <span className="text-xs text-gray-400 ml-auto">
                   {new Date(f.createdAt).toLocaleDateString()}
                 </span>
