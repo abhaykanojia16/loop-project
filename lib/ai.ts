@@ -2,7 +2,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { z } from "zod";
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
-const MODEL = "gemini-2.5-flash-lite";
+const MODEL = "gemini-flash-latest";
 
 function getModel() {
   return genAI.getGenerativeModel({ model: MODEL });
