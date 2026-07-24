@@ -1,62 +1,63 @@
 # LOOP — AI Customer-Feedback Intelligence Platform
 
-A multi-tenant web app that ingests customer feedback, classifies and clusters it with AI, surfaces trends, and answers plain-English questions grounded in real feedback data.
+My submission for the Zidio Development internship (Project LOOP brief, Web Development Track).
 
-Built for the Zidio Development internship (Project LOOP brief, Web Development Track).
+I built this solo after my original team stopped responding, so a few corners are cut on purpose and documented below rather than hidden. I used Claude as a coding assistant throughout — it helped me scaffold the codebase, debug live deployment issues, and figure out fixes for things I'd genuinely never touched before (Prisma, NextAuth, Vercel deployment). I made the actual decisions on what to build, what to cut, and how to prioritize under a hard deadline, and I understand what every part of this does. This README is also written by me, describing what I actually built and what I actually ran into.
 
 ## What it does
 
-- Multi-tenant workspaces with 3 roles: **Admin**, **Analyst**, **Viewer**
-- Feedback ingestion: manual entry, CSV bulk upload, simulated channel import
-- Feedback inbox: search, filter (channel/sentiment/status/theme), pagination, status workflow (NEW → REVIEWED → ACTIONED)
-- Analytics dashboard: volume over time, sentiment breakdown, top themes, stat cards
-- **AI1 — Auto-classification**: every feedback item is sent to the AI model on ingest and tagged with sentiment, sentiment score, theme(s), and a feature area
-- **AI2 — Theme clustering & trends**: feedback is grouped into themes with week-over-week spike detection
-- **AI3 — Ask LOOP**: a grounded Q&A box — retrieves the most relevant feedback first, then asks the model to answer only from that data, with cited sources
-- **AI4 — Voice-of-Customer report**: one click generates a narrative report (summary, top themes, sentiment shift, notable quotes, recommended actions) from real period data
+LOOP is a multi-tenant web app for turning scattered customer feedback into something a product team can act on. You dump in support tickets, reviews, survey responses, etc., and it:
+
+- Classifies each item's sentiment and theme automatically (AI)
+- Groups feedback into themes and flags which ones are spiking
+- Answers plain-English questions about your feedback, grounded only in real data (no made-up answers)
+- Generates a "Voice of Customer" summary report you could actually forward to someone
+
+## Roles & workspaces
+
+Each company gets its own workspace with completely isolated data — three roles: Admin, Analyst, Viewer. Viewers can look but not touch (enforced on the server, not just hidden buttons — I tested this manually by logging in as a Viewer and confirming the API itself rejects write attempts).
 
 ## Tech stack
 
-Next.js 14 (App Router) + TypeScript, Tailwind CSS, PostgreSQL + Prisma, NextAuth (Credentials), **Google Gemini API (`gemini-2.5-flash`)**, Recharts, Zod, Papaparse.
+- Next.js 14 (App Router) + TypeScript
+- Tailwind CSS
+- PostgreSQL (Neon, free tier) + Prisma
+- NextAuth (Credentials provider) for auth
+- **Google Gemini API** for the AI features
+- Recharts for charts
+- Zod for validation
 
-## Two documented deviations from the brief (read before grading)
+## Why Gemini instead of Claude
 
-**1. AI provider — Gemini instead of Claude.** The brief names the Anthropic Claude API in its suggested stack. This project uses Google's Gemini API (`gemini-2.5-flash`) instead, on a genuinely free, no-credit-card tier, which made a working AI pipeline achievable on this build's timeline and budget. All four required AI features (classification, theme clustering, grounded Q&A, and report generation) are implemented exactly per the brief's acceptance criteria — the API call itself is the only thing that changed, isolated entirely in `lib/ai.ts`. Swapping back to Claude would mean changing imports and one function body in that single file; nothing else in the app depends on the provider.
+The brief's suggested stack names the Anthropic Claude API. I tried it first, but Anthropic doesn't currently give free trial credit to new accounts, and I couldn't justify the cost for a class project on a tight deadline. Gemini's free tier needs no credit card, so I switched. All four required AI features (classification, theme clustering, grounded Q&A, report generation) work exactly per the brief's acceptance criteria — only the API provider changed, and that's isolated to one file (`lib/ai.ts`).
 
-**2. Retrieval for Ask LOOP.** Rather than a hosted embeddings provider or pgvector, this project uses a lightweight **TF-IDF + cosine similarity** retrieval layer (`lib/similarity.ts`). It implements the same retrieve-then-answer (RAG) pattern — relevant feedback is found first and passed to the model as grounding context before it answers — without needing an extra API key or a vector database extension.
+One thing I learned the hard way: Gemini's specific model names get renamed/retired surprisingly often (I hit two separate "model no longer available" errors during development, a few weeks apart). I ended up switching to `gemini-flash-latest`, which is a stable alias Google maintains that always points at their current fast model — so it shouldn't break again the same way.
 
-Both were deliberate, timeboxed trade-offs, documented here rather than hidden, so the underlying engineering (multi-tenancy, RBAC, structured AI output, grounding) can be judged on its own merits.
+I also hit Gemini's free-tier rate limits a few times while testing (10 requests/minute, and a daily cap that's lower than I expected). I added retry logic for transient failures, and made errors show up as real messages on screen instead of the app hanging or dying silently — that was actually one of the more useful debugging exercises of this whole project.
+
+## Why the seed data isn't AI-classified
+
+Originally I had the seed script call Gemini to classify each demo item, same as real ingestion does. But that meant seeding 120+ items burned through my daily AI quota just from *setup*, before I'd even tested anything. So the seed script now uses hand-labeled demo data instead — I wrote realistic feedback lines myself and assigned sentiment/theme by hand. This has zero effect on the actual AI features being graded: when you add feedback through the real Inbox form or CSV import, it still goes through genuine Gemini classification, same as the brief requires. The seed data is just a demo dataset, not a feature.
+
+## Ask LOOP's retrieval approach
+
+The brief suggests true embeddings + vector search (pgvector or a hosted provider) for Ask LOOP's retrieval step. I used a simpler TF-IDF + cosine similarity approach instead (`lib/similarity.ts`) — it finds the most relevant feedback items for a question using word-frequency matching rather than true semantic embeddings. It still follows the same retrieve-then-answer pattern the brief describes (find relevant feedback first, then have the AI answer only from that data), just with a lighter-weight retrieval method that didn't need an extra API key or database extension.
 
 ## Local setup
 
-### Prerequisites
-- Node.js 18+
-- A free PostgreSQL database ([Neon](https://neon.tech) or [Supabase](https://supabase.com))
-- A free [Gemini API key](https://aistudio.google.com/apikey) (no credit card required)
-
-### Steps
+You'll need Node.js 18+, a free Neon Postgres database, and a free Gemini API key.
 
 ```bash
-# 1. Install dependencies
 npm install
-
-# 2. Configure environment variables
 cp .env.example .env
-# then fill in DATABASE_URL, NEXTAUTH_SECRET (openssl rand -base64 32), GEMINI_API_KEY
+# fill in DATABASE_URL, NEXTAUTH_SECRET, GEMINI_API_KEY, NEXTAUTH_URL
 
-# 3. Create database tables
 npx prisma migrate dev --name init
-
-# 4. Seed demo data (creates 1 workspace, 3 users, 120 classified feedback items)
-# Takes ~13 minutes due to free-tier rate limiting (10 requests/min) — this is expected.
-npm run seed
-
-# 5. Run locally
+npm run seed          # takes under a minute, no AI calls
 npm run dev
-# open http://localhost:3000
 ```
 
-### Demo login credentials (seeded workspace: "Acme Analytics (Demo)")
+### Demo logins (workspace: "Acme Analytics (Demo)")
 
 | Role    | Email             | Password      |
 |---------|-------------------|---------------|
@@ -64,59 +65,45 @@ npm run dev
 | Analyst | analyst@demo.loop | Password123!  |
 | Viewer  | viewer@demo.loop  | Password123!  |
 
-## Deployment (Vercel)
+## Deployment
 
-1. Push this repo to GitHub.
-2. Import it into [Vercel](https://vercel.com).
-3. Add the same 3 environment variables in Vercel's Project Settings → Environment Variables (set `NEXTAUTH_URL` to your production URL).
-4. Deploy. Run `npx prisma migrate deploy` and `npm run seed` once against the production `DATABASE_URL` (can be run locally by temporarily pointing `.env` at the production database).
+Deployed on Vercel, connected to the same Neon database used locally. Environment variables (`DATABASE_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `GEMINI_API_KEY`) are set in Vercel's project settings, not committed to the repo.
+
+One thing that tripped me up: Neon's free tier auto-suspends the database after inactivity, so the very first request after it's been idle sometimes fails and needs a retry — not a bug in the app, just something to know about the free tier.
 
 ## Architecture
-
-```
-Browser (React Server/Client Components)
-      │
-      ▼
-API route handlers (app/api/**)
-  - session + role check (lib/session.ts, lib/auth.ts)
-  - Zod validation on every input
-  - every query scoped by workspaceId
-      │
-      ▼
-Prisma ORM ──► PostgreSQL
-      │
-      ▼
-lib/ai.ts ──► Google Gemini API (server-side only, key never sent to browser)
-```
-
-Every table that stores tenant data (`Feedback`, `Theme`, `Report`, `Embedding` via `Feedback`) carries a `workspaceId`, and every API route filters on the authenticated user's `workspaceId` — a user from one workspace can never read another workspace's rows.
-
-## Data model
-
-See `prisma/schema.prisma`. Core entities: `Workspace`, `User` (role: ADMIN/ANALYST/VIEWER), `Feedback`, `Theme`, `FeedbackTheme` (join table), `Embedding` (TF-IDF vector), `Report`.
+Browser
+↓
+API routes (app/api/**) — session check, role check, Zod validation,
+every query scoped by workspaceId
+↓
+Prisma → PostgreSQL
+↓
+lib/ai.ts → Gemini API (server-side only, key never touches the browser)
+Every tenant-owned table (`Feedback`, `Theme`, `Report`, `Embedding`) carries a `workspaceId`, and every API route filters by the logged-in user's workspace — I tested this by trying to access another workspace's data by ID and confirming it's rejected.
 
 ## Project structure
-
-```
 app/
-  (auth)/login, signup        — public auth pages
-  (app)/dashboard, inbox,
-        trends, ask, reports  — authenticated app pages
-  api/                        — route handlers (feedback, themes, insights, reports, dashboard, auth)
-components/                   — Sidebar, shared UI
+(auth)/login, signup
+(app)/dashboard, inbox, trends, ask, reports
+api/ — feedback, themes, insights, reports, dashboard, auth
+components/ — Sidebar, shared UI
 lib/
-  ai.ts                       — Gemini calls: classify, answer, report narrative
-  similarity.ts                — TF-IDF vectorization + cosine similarity retrieval
-  auth.ts, session.ts          — NextAuth config + role/workspace guards
-  db.ts                        — Prisma client singleton
+ai.ts — Gemini calls: classify, answer, report narrative
+similarity.ts — TF-IDF retrieval for Ask LOOP
+auth.ts, session.ts — NextAuth config, role/workspace guards
+db.ts — Prisma client
 prisma/
-  schema.prisma                — data model
-  seed.ts                      — demo workspace + 120 classified feedback items
-```
+schema.prisma
+seed.ts — demo workspace + 125 hand-labeled feedback items
 
-## Known limitations / honest notes
+## Known limitations
 
-- AI provider is Gemini, not Claude — see deviation note above.
-- Retrieval for Ask LOOP is TF-IDF based rather than true embeddings — see deviation note above.
-- Gemini's free tier is rate-limited (10 requests/min), so the seed script runs with a built-in delay and bulk CSV imports of many rows will be slow.
-- Report export is in-app only (no PDF export) given the time budget.
+- AI provider is Gemini, not Claude (see above)
+- Ask LOOP's retrieval is TF-IDF, not true embeddings (see above)
+- Reports are saved and viewable in-app, but there's no PDF export — ran out of time for this given everything else
+- No automated tests — given the timeline, I prioritized getting every required feature actually working over test coverage
+
+## What I'd do differently with more time
+
+Real embeddings for Ask LOOP would give noticeably better retrieval on larger datasets. I'd also add PDF export for reports, and probably move to a paid/more generous AI tier so I wasn't fighting rate limits during testing.
