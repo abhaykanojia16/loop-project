@@ -2,7 +2,7 @@
 
 My submission for the Zidio Development internship (Project LOOP brief, Web Development Track).
 
-I built this solo after my original team stopped responding, so a few corners are cut on purpose and documented below rather than hidden. I used Claude as a coding assistant throughout — it helped me scaffold the codebase, debug live deployment issues, and figure out fixes for things I'd genuinely never touched before (Prisma, NextAuth, Vercel deployment). I made the actual decisions on what to build, what to cut, and how to prioritize under a hard deadline, and I understand what every part of this does. This README is also written by me, describing what I actually built and what I actually ran into.
+I built this solo, so a few corners are cut on purpose and documented below rather than hidden. I used Claude as a coding assistant throughout — it helped me scaffold the codebase, debug live deployment issues, and figure out fixes for things I'd genuinely never touched before (Prisma, NextAuth, Vercel deployment). I made the actual decisions on what to build, what to cut, and how to prioritize under a hard deadline, and I understand what every part of this does. This README is also written by me, describing what I actually built and what I actually ran into.
 
 ## What it does
 
