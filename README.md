@@ -43,6 +43,23 @@ Originally I had the seed script call Gemini to classify each demo item, same as
 
 The brief suggests true embeddings + vector search (pgvector or a hosted provider) for Ask LOOP's retrieval step. I used a simpler TF-IDF + cosine similarity approach instead (`lib/similarity.ts`) — it finds the most relevant feedback items for a question using word-frequency matching rather than true semantic embeddings. It still follows the same retrieve-then-answer pattern the brief describes (find relevant feedback first, then have the AI answer only from that data), just with a lighter-weight retrieval method that didn't need an extra API key or database extension.
 
+## Screenshots
+
+**Dashboard**
+![Dashboard](./screenshots/dashboard.png)
+
+**Inbox**
+![Inbox](./screenshots/inbox.png)
+
+**Trends**
+![Trends](./screenshots/trends.png)
+
+**Ask LOOP**
+![Ask LOOP](./screenshots/ask-loop.png)
+
+**Reports**
+![Reports](./screenshots/reports.png)
+
 ## Local setup
 
 You'll need Node.js 18+, a free Neon Postgres database, and a free Gemini API key.
